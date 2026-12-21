@@ -1,0 +1,54 @@
+# =============================================================================
+# iCAN「晟功杯」应急救援机器人国赛 · 奇点队 .gitignore
+# 目标：只上传干净源码、精简文档、配置与轻量模型；坚决拦截初赛大文件与编译缓存
+# =============================================================================
+
+# --- Python / ROS 2 编译与运行缓存 ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+build/
+install/
+log/
+logs/
+results/
+
+# --- 大型媒体、安装包、数据集与日志（统一放钉钉云盘，不进 GitHub） ---
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.deb
+*.whl
+*.bag
+*.db3
+*.mcap
+datasets/
+raw_images/
+official_backup/
+
+# --- 精准过滤 ICAN_new/：只保留 V1.0 判分细则 PDF，拦截 101MB 视频与初赛仿真包 ---
+ICAN_new/*
+!ICAN_new/应急救援机器人挑战赛裁判系统判分细则V1.0.pdf
+
+# --- 精准过滤 代码/：只保留仿真基线核心包 land_clearance_mission，拦截本地裁判与 65 份历史日志 ---
+代码/*
+!代码/README.md
+!代码/run_example_mission.sh
+!代码/src/
+代码/src/*
+!代码/src/land_clearance_mission/
+
+# --- 系统与编辑器临时文件 ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.bak-*

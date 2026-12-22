@@ -27,7 +27,7 @@
 2. 查看 `safety.py` 的纯Python策略，再查看 `velocity_guard.py` 的ROS回调；验证首帧制动和模式切换。
 3. 查看 `competition_node.py` 的 `/mission/start`、`read_map_pose()` 和 `health_error()`，核对人工门与反馈失联停车。
 4. 用 `test_ros_adapter.py` 注入TF失联、旧里程计、迟到Future和超时；不得接真实执行模块进行此组测试。
-5. 最后在车上按官方平台检查流程核对话题与QoS，完成Humble构建及不发射验收；避免官方任务、恢复行为或速度平滑器同时直发 `/cmd_vel`。
+5. 先完成下述Humble容器验证，再在车上按官方平台检查流程核对话题与QoS，完成实车不发射验收；避免官方任务、恢复行为或速度平滑器同时直发 `/cmd_vel`。
 
 在已配置 ROS 2 Humble 的开发环境中：
 
@@ -61,4 +61,14 @@ ros2 service call /mission/start std_srvs/srv/Trigger '{}'
 
 本机 `colcon build` 成功，安装后的嵌套 `algo` 子包可导入；隔离的本地ROS网络（domain 197，仅localhost）待机检查确认所有速度输出为零、只有一个 `/cmd_vel` 发布者、真实 `/mission/start` 服务拒绝未标定配置。
 
-本机可用环境为 ROS 2 Jazzy，Humble与真机验收仍待完成；不能将本机测试通过描述成真机比赛通过。构建、缓存和日志不提交仓库。
+2026-12-22已在 Ubuntu 22.04、ROS 2 Humble、Python 3.10.12、x86_64 的Docker容器中完成构建及93项测试，失败0项、跳过0项。安装后的两个节点入口和launch参数检查通过；真实ROS图待机检查收到20帧零速度，确认只有一个 `/cmd_vel` 发布者，未标定配置的 `/mission/start` 被拒绝；`dry_run=false` 启动被安全互锁拒绝。
+
+在仓库根目录复跑（需要Docker，首次构建需联网下载官方镜像与依赖）：
+
+```bash
+bash real_robot_ws/src/land_clearance_real/test/verify_humble.sh
+```
+
+脚本固定官方Humble镜像摘要，只读挂载源码，在临时目录构建。验证容器禁用外部网络，仅使用本地ROS domain 197，不映射硬件。终端打印结果目录，其中包含 `PASSED`、`pytest-results.xml`、`ros-smoke.json`、环境及源码SHA256记录和构建日志；不会向仓库写入构建产物。镜像留在本机供复跑使用。
+
+Humble容器验证已完成；ARM64实车环境、实际制动距离、导航和硬件接口仍待验收，不能将容器测试通过描述成真机比赛通过。构建、缓存和日志不提交仓库。

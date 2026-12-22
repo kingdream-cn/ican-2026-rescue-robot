@@ -12,7 +12,7 @@ setup(
         *[('share/' + PACKAGE + '/' + directory, glob(directory + '/*'))
           for directory in ('config', 'models', 'launch')],
     ],
-    install_requires=['setuptools', 'PyYAML'],
+    install_requires=['setuptools', 'PyYAML', 'numpy'],
     zip_safe=False,
     maintainer='iCAN Team',
     maintainer_email='team@example.com',

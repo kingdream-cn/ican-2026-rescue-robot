@@ -33,6 +33,9 @@ import os
 import platform
 import shutil
 import sys
+import cv2
+import numpy
+import onnxruntime
 
 source = Path('/source/land_clearance_real')
 target = Path('/verification/ws/src/land_clearance_real')
@@ -45,6 +48,8 @@ for p in sorted(target.rglob('*')):
         sources[str(p.relative_to(target))] = hashlib.sha256(p.read_bytes()).hexdigest()
 metadata = {'ros_distro': os.environ['ROS_DISTRO'], 'python': sys.version,
             'architecture': platform.machine(),
+            'opencv': cv2.__version__, 'numpy': numpy.__version__,
+            'onnxruntime': onnxruntime.__version__,
             'os_release': Path('/etc/os-release').read_text(), 'source_sha256': sources}
 Path('/verification/environment.json').write_text(json.dumps(metadata, indent=2))
 print('ROS', metadata['ros_distro'], 'Python', platform.python_version(),
@@ -56,11 +61,27 @@ colcon --log-base /verification/log build --symlink-install \
   --base-paths src --build-base /verification/build --install-base /verification/install \
   --packages-select land_clearance_real
 source /verification/install/setup.bash
-python3 -m pytest -q -p no:cacheprovider src/land_clearance_real/test \
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q -p no:cacheprovider src/land_clearance_real/test \
   --junitxml=/verification/pytest-results.xml
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+suites = list(ET.parse('/verification/pytest-results.xml').getroot().iter('testsuite'))
+assert suites and all(int(s.attrib.get(key, 0)) == 0 for s in suites
+                      for key in ('errors', 'failures', 'skipped'))
+print('PASS full Humble suite has zero failures and zero skips')
+PY
+# Reproduce the lightweight CI case without accidentally importing ROS via PYTHONPATH.
+PYTHONPATH=src/land_clearance_real PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 - <<'PY'
+import importlib.util
+import pytest
+assert importlib.util.find_spec('rclpy') is None
+raise SystemExit(pytest.main(['-q', '-p', 'no:cacheprovider', 'src/land_clearance_real/test',
+                             '--junitxml=/verification/no-ros-results.xml']))
+PY
 ros2 pkg executables land_clearance_real
 ros2 launch land_clearance_real safety.launch.py --show-args
 python3 src/land_clearance_real/test/ros_smoke.py
+python3 src/land_clearance_real/test/ground_smoke.py
 python3 - <<'PY'
 import subprocess
 result = subprocess.run(

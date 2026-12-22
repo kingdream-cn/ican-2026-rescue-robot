@@ -1,4 +1,4 @@
-# land_clearance_real 第一阶段安全骨架
+# land_clearance_real 安全基础与第二阶段接口接入
 
 基线：团队仓库 `main` 的 `eb49e47`，只引用 `代码/src/land_clearance_mission/` 与 `docs/2_迁移方案与接口约定.md` v1.3。原仿真包不作修改。
 
@@ -17,7 +17,7 @@
 
 这是安全骨架，**不是已完成真机四点任务的程序**。本阶段没有移植仿真瞄准算法，也不提供实际击发决策；`aim` 只保持停车等待，超时记录跳点。`dry_run=false` 明确拒绝启动。`request_dry_action()` 是后续接入的受限回调接口，目前没有任何状态调用它，离线测试仅连接内存假服务。
 
-后续任务仍需接入王的ONNX视觉、吴的算法、骆的实测配置，以及独立核验过的实车执行服务与完整启动脚本。`bringup_match.sh --live` 不属于本阶段交付，不应拿此骨架直接比赛。服务受理不会被标记为命中或得分；跳过点也不会伪造识别或声明。
+第二阶段已有地面ONNX接口与不击发启动入口，仍需接入王的真实模型、吴的算法、骆的实测配置，以及独立核验过的实车执行服务。`bringup_match.sh --live` 明确拒绝，不应拿此骨架直接比赛。服务受理不会被标记为命中或得分；跳过点也不会伪造识别或声明。
 
 `config/*.yaml` 是从 main 接口约定提取的占位示例，保留 `calibrated: false`。本阶段对空跑也采取保守门限：未完成点位标定时拒绝 `/mission/start`，不能仅为通过检查把它改成true。标定坐标、框尺寸和车体尺寸由骆负责实测确认。跳点的现场裁判规则仍按团队TBD事项核对。
 
@@ -72,3 +72,55 @@ bash real_robot_ws/src/land_clearance_real/test/verify_humble.sh
 脚本固定官方Humble镜像摘要，只读挂载源码，在临时目录构建。验证容器禁用外部网络，仅使用本地ROS domain 197，不映射硬件。终端打印结果目录，其中包含 `PASSED`、`pytest-results.xml`、`ros-smoke.json`、环境及源码SHA256记录和构建日志；不会向仓库写入构建产物。镜像留在本机供复跑使用。
 
 Humble容器验证已完成；ARM64实车环境、实际制动距离、导航和硬件接口仍待验收，不能将容器测试通过描述成真机比赛通过。构建、缓存和日志不提交仓库。
+
+## 第二阶段：地面识别与不击发启动
+
+已基于骆提供的原车备份核对接口，原始文件只读参考、不上传仓库：
+
+| 原始资料 | SHA256 |
+|---|---|
+| `ros2_ws_src_20261222.tar.gz` | `b9b98d345658cf7e5ae0df358a750fc11983606123f21712c05c5e6266595963` |
+| `icar_logs_scripts_20261222.tar.gz` | `37255113ebf911d7b84393f700efecdccdaedf44a469bc90191653c9526a4c03` |
+
+### 实现范围
+
+- `ground.py`：按原始 `mono8/rgb8/bgr8` 编码解码，处理行填充；默认地面ROI为 `x=[.10,.90], y=[.45,.95]`，线性缩放224×224，float32归一化与NCHW，类别顺序及有效票门槛遵循接口B。
+- `ground_vision`：单线程CPU ORT会话、禁自旋；图像订阅BestEffort深度1；`idle` 不解码推理，请求切换清旧帧，相同请求心跳保留新帧；请求失联0.5秒丢帧。仅用相机原始时间戳，重复、未来、超过0.35秒或推理后过期的帧不能投票。同一帧只发布一次。未提供模型时空结果拒识。
+- `dry_match.launch.py`：复用原车 `platform.launch.py` 的底盘、雷达、相机、TF、EKF和语音；独立组织地图、AMCL、Nav2节点，控制器和行为节点统一输出 `/cmd_vel_nav`，仅本队守卫发布 `/cmd_vel`。不启动原车任务、执行驱动或速度平滑器。行为树仅规划与跟踪，无旋转、后退等运动恢复。自动初始位姿关闭，需操作员核验定位。
+- `bringup_match.sh --dry-fire`：先校验文件、软件包、空闲ROS图和单实例锁，再启动；原车参数不改写，运行用的临时导航YAML退出时删除。本队或导航关键节点退出时关闭整套launch。保持 `/mission/start` 人工门，不会自动发车；不提供真实击发后端。
+
+### 车端准备和操作
+
+先按团队操作卡确认车辆状态，明确设置 `ROS_DOMAIN_ID` 为本车分配值，并由操作员停止旧栈。本脚本要求当前ROS域没有其他节点，不会替操作者终止进程。**原车 `start.sh --no-run` 仍会启动 `dry_run=false` 执行驱动，不能作为本队空跑入口。**
+
+车端在团队仓库根目录构建（先安装依赖；ARM64 CPU onnxruntime由王的离线包提供，测试用的onnx图生成器无需装上车）：
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/ros2_ws/install/setup.bash
+cd real_robot_ws
+colcon build --symlink-install --packages-select land_clearance_real
+source install/setup.bash
+```
+
+设置三个现场确认过的绝对路径；不直接使用备份中的参考车地图或本包占位坐标：
+
+```bash
+bash scripts/bringup_match.sh --dry-fire \
+  --map /实际路径/现场地图.yaml \
+  --nav-params /实际路径/nav2_params.yaml \
+  --config-dir /实际路径/本队配置目录 \
+  --check
+```
+
+`--check` 只查文件、依赖和ROS图，不启动硬件。核对通过后删除 `--check` 才启动；有已对齐模型时追加 `--model /绝对路径/ground_cls.onnx`。无模型可以待机检查，但不会识别成功。独立测试视觉时也可 `ros2 run land_clearance_real ground_vision --ros-args -p model_path:=/绝对路径/ground_cls.onnx`，不要与整套launch重复启动。
+
+启动后检查 `ros2 topic info /cmd_vel --verbose`：唯一发布者应为 `velocity_guard`；检查 `/mission/speed_status` 无异常、定位与现场一致。占位配置保持拒绝发车；实测标定与所有安全门通过后才由现场操作者调用 `/mission/start`。退出用Ctrl+C，并确认实际停稳；进程退出后的硬件看门狗制动仍需现场验证。
+
+### 未完成项与验收边界
+
+真实 `ground_cls.onnx`、3图预处理对齐及实拍分类准确率待王提供模型与骆提供数据；缺失模型不会生成假结果。备份的相机标定文件可供后续适配参考，仍需运行态CameraInfo核验。9×9码、环靶检测、靶心一次去畸变与吴的算法尚未接入；`ring/markers` 请求明确返回空结果，不声称完整视觉已完成。实测地图、9点、车体尺寸和任务框参数仍待确认。
+
+本轮的合成像素、合成ONNX与回调故障注入只验证接口和拒识行为，不代表真实场景识别准确率。完整Nav2运行、ARM64时延、单点导航认图和真机停车效果均待现场验收；当前主控仍会在目标处理等待超时后跳点。
+
+第二阶段验证：Humble容器构建及148项测试通过、0跳过；包含真实CPU ORT加载合成ONNX、launch动作结构与回调故障注入。去除ROS导入路径后91项纯测试通过、3个ROS依赖模块跳过。隔离ROS图确认无模型返回空结果、相机时间戳及请求上下文透传，视觉节点不发布底盘速度；第一阶段待机与人工发车门检查继续通过。原车备份的Nav2参数与本队参数适配器可兼容解析，但这不等于Nav2实车运行通过。

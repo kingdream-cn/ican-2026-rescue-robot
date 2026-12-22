@@ -1,4 +1,5 @@
 from glob import glob
+from pathlib import Path
 from setuptools import find_packages, setup
 
 PACKAGE = 'land_clearance_real'
@@ -9,8 +10,9 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + PACKAGE]),
         ('share/' + PACKAGE, ['package.xml', 'README.md']),
-        *[('share/' + PACKAGE + '/' + directory, glob(directory + '/*'))
-          for directory in ('config', 'models', 'launch')],
+        *[('share/' + PACKAGE + '/' + directory,
+           [path for path in glob(directory + '/*') if Path(path).is_file()])
+          for directory in ('config', 'models', 'launch', 'behavior_trees', 'scripts')],
     ],
     install_requires=['setuptools', 'PyYAML'],
     zip_safe=False,
@@ -21,5 +23,6 @@ setup(
     entry_points={'console_scripts': [
         'competition_node=land_clearance_real.competition_node:main',
         'velocity_guard=land_clearance_real.velocity_guard:main',
+        'ground_vision=land_clearance_real.ground_vision:main',
     ]},
 )

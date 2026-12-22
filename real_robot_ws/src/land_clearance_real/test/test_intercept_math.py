@@ -180,24 +180,24 @@ def test_wheel_rejects_degenerate_circle_and_out_of_range_intersection():
 def test_wheel_predicts_with_noise_and_dropout_multiseed_p95():
     errors = []
     fire_count = 0
-    trials = 20
+    trials = 40
 
-    for seed in range(trials):
-        rng = np.random.default_rng(seed)
-        interceptor = WheelInterceptor()
-        theta0 = rng.uniform(-math.pi, math.pi)
-        last_t = _feed_wheel(
-            interceptor, 1.0, theta0=theta0, rng=rng, noise=2.0, drop=0.1)
-        now = last_t + 0.05
-        fire_delay = 0.1
-        true_theta = theta0 + WHEEL_OMEGA * (now + fire_delay)
-        hit = (CX + RADIUS * math.cos(true_theta),
-               CY + RADIUS * math.sin(true_theta))
-        should_fire, pred_u, pred_v, _ = interceptor.evaluate(
-            now, hit, fire_delay, tol_px=(8.0, 8.0), max_stale_sec=0.3)
-        if should_fire:
-            fire_count += 1
-            errors.append(math.hypot(pred_u - hit[0], pred_v - hit[1]))
+    for fire_delay in (0.1, 0.2):
+        for seed in range(20):
+            rng = np.random.default_rng(seed)
+            interceptor = WheelInterceptor()
+            theta0 = rng.uniform(-math.pi, math.pi)
+            last_t = _feed_wheel(
+                interceptor, 1.0, theta0=theta0, rng=rng, noise=2.0, drop=0.1)
+            now = last_t + 0.05
+            true_theta = theta0 + WHEEL_OMEGA * (now + fire_delay)
+            hit = (CX + RADIUS * math.cos(true_theta),
+                   CY + RADIUS * math.sin(true_theta))
+            should_fire, pred_u, pred_v, _ = interceptor.evaluate(
+                now, hit, fire_delay, tol_px=(8.0, 8.0), max_stale_sec=0.3)
+            if should_fire:
+                fire_count += 1
+                errors.append(math.hypot(pred_u - hit[0], pred_v - hit[1]))
 
     assert fire_count >= trials - 2
     assert float(np.percentile(errors, 95)) <= 3.0
@@ -395,18 +395,20 @@ def test_moving_short_range_and_low_speed_are_rejected():
 def test_moving_predicts_with_noise_and_dropout_multiseed_p95():
     errors = []
     fire_count = 0
-    trials = 20
+    trials = 40
 
-    for seed in range(trials):
-        rng = np.random.default_rng(seed)
-        interceptor = MovingInterceptor()
-        _feed_moving(interceptor, 2.9, rng=rng, noise=2.0, drop=0.1)
-        fire, pred_u, pred_v, _ = interceptor.evaluate(
-            2.9, (320.0, 240.0), 0.1, tol_px=(8.0, 12.0), max_stale_sec=0.30)
-        if fire:
-            fire_count += 1
-            # True horizontal position at now + fire_delay = 3.0 s is 320.
-            errors.append(math.hypot(pred_u - 320.0, pred_v - 240.0))
+    for fire_delay in (0.1, 0.2):
+        for seed in range(20):
+            rng = np.random.default_rng(seed)
+            interceptor = MovingInterceptor()
+            _feed_moving(interceptor, 2.9, rng=rng, noise=2.0, drop=0.1)
+            now = 2.9
+            true_u = 320.0 - 40.0 * math.cos(2.0 * math.pi * (now + fire_delay) / 4.0)
+            fire, pred_u, pred_v, _ = interceptor.evaluate(
+                now, (true_u, 240.0), fire_delay, tol_px=(8.0, 12.0), max_stale_sec=0.30)
+            if fire:
+                fire_count += 1
+                errors.append(math.hypot(pred_u - true_u, pred_v - 240.0))
 
     assert fire_count >= trials - 2
     assert float(np.percentile(errors, 95)) <= 3.0

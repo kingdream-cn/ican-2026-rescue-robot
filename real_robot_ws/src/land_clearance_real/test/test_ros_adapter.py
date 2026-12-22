@@ -5,6 +5,10 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 import pytest
+
+# Keep this module collectible by the pure-Python CI runner without a ROS install.
+pytest.importorskip('rclpy', reason='ROS 2 runtime is required for adapter tests')
+
 from builtin_interfaces.msg import Time as TimeMsg
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
@@ -86,7 +90,7 @@ def node(monkeypatch):
     scan.ranges = [1.] * 360
     n.scan = scan
     n.odom_at = n.scan_at = n.guard_at = 10.
-    n.odom_stamp = 100.
+    n.odom_stamp = 99.95
     n.speed = n.rotation = 0.
     n.guard_state = {'braking': False, 'emergency': False}
     n.stop_since = n.last_motion_at = 9.5
@@ -244,18 +248,13 @@ def test_mode_change_callback_brakes_and_clears_commands():
 
 def test_stop_requires_continuous_strict_measurements(node):
     n, clock, _ = node
-    msg = Odometry()
-    msg.header.stamp.sec = 100
-    msg.twist.twist.linear.x = .04  # Below the former 3x allowance, above strict .03.
-    n.on_odom(msg)
+    # Below the former 3x allowance, above the strict .03 limit.
+    odom_sample(n, clock, 10., speed=.04)
     assert not n.stopped()
-    msg.twist.twist.linear.x = 0.
-    n.on_odom(msg)
-    clock[0] += .29
-    n.on_odom(msg)
+    odom_sample(n, clock, 10.01)
+    odom_sample(n, clock, 10.30)
     assert not n.stopped()
-    clock[0] += .02
-    n.on_odom(msg)
+    odom_sample(n, clock, 10.32)
     assert n.stopped()
 
 
@@ -387,3 +386,75 @@ def test_execution_wait_does_not_relax_footprint_check(node, phase):
     n.tick()
     assert n.state == 'failed'
     assert not n.sent_requests
+
+
+def odom_sample(n, clock, received_at, stamp=None, speed=0.):
+    clock[0] = received_at
+    stamp = 90. + received_at if stamp is None else stamp
+    n.ros_now = lambda: stamp
+    msg = Odometry()
+    msg.header.stamp.sec = int(stamp)
+    msg.header.stamp.nanosec = round((stamp-int(stamp))*1e9)
+    msg.twist.twist.linear.x = speed
+    n.on_odom(msg)
+
+
+@pytest.mark.parametrize('gap', [.4, .8, 1.])
+def test_stop_evidence_restarts_after_odometry_gap(node, gap):
+    n, clock, _ = node
+    n.odom_at = n.odom_stamp = n.stop_since = None
+    odom_sample(n, clock, 10.)
+    odom_sample(n, clock, 10.1)
+    resumed_at = 10.1+gap
+    odom_sample(n, clock, resumed_at)
+    assert not n.stopped()
+    odom_sample(n, clock, resumed_at+.15)
+    assert not n.stopped()
+    odom_sample(n, clock, resumed_at+.31)
+    assert n.stopped()
+
+
+def test_one_stationary_frame_cannot_become_continuous_evidence_by_waiting(node):
+    n, clock, _ = node
+    n.odom_at = n.odom_stamp = n.stop_since = None
+    odom_sample(n, clock, 10.)
+    clock[0] = 10.31
+    assert not n.stopped()
+
+
+def test_receive_gap_breaks_evidence_even_if_source_clock_advanced_little(node):
+    n, clock, _ = node
+    n.odom_at = n.odom_stamp = n.stop_since = None
+    odom_sample(n, clock, 10., stamp=100.)
+    odom_sample(n, clock, 11., stamp=100.05)
+    assert not n.stopped()
+
+
+def test_source_timestamp_gap_breaks_evidence_even_if_delivery_is_fast(node):
+    n, clock, _ = node
+    n.odom_at = n.odom_stamp = n.stop_since = None
+    odom_sample(n, clock, 10.)
+    odom_sample(n, clock, 10.15)
+    odom_sample(n, clock, 10.31)
+    assert n.stopped()
+    odom_sample(n, clock, 10.36, stamp=101.)
+    assert not n.stopped()
+
+
+@pytest.mark.parametrize('stamp', [100.30, 100.31])
+def test_duplicate_or_reversed_odom_invalidates_stop_evidence(node, stamp):
+    n, clock, _ = node
+    n.odom_at = n.odom_stamp = n.stop_since = None
+    odom_sample(n, clock, 10.)
+    odom_sample(n, clock, 10.15)
+    odom_sample(n, clock, 10.31)
+    assert n.stopped()
+    clock[0] = 10.35
+    n.ros_now = lambda: 100.35
+    msg = Odometry()
+    msg.header.stamp.sec = int(stamp)
+    msg.header.stamp.nanosec = round((stamp-int(stamp))*1e9)
+    n.on_odom(msg)
+    assert not n.stopped()
+    odom_sample(n, clock, 10.36)
+    assert not n.stopped()

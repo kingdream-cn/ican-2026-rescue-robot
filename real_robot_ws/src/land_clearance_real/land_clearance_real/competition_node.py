@@ -172,9 +172,17 @@ class CompetitionNode(Node):
         # Position in this message is deliberately never read.
         now = time.monotonic()
         stamp = seconds(msg.header.stamp)
-        if stamp <= 0 or not -.05 <= self.ros_now()-stamp <= .4:
+        previous_at, previous_stamp = self.odom_at, self.odom_stamp
+        if (stamp <= 0 or not -.05 <= self.ros_now()-stamp <= .4
+                or (previous_stamp is not None and stamp <= previous_stamp)):
             self.odom_at = self.odom_stamp = self.stop_since = None
             return
+        # A missing interval is not evidence that the robot remained stationary.
+        # Check delivery time and source time before overwriting either timestamp.
+        if (previous_at is None or previous_stamp is None
+                or not 0 <= now-previous_at < .4
+                or not 0 < stamp-previous_stamp < .4):
+            self.stop_since = None
         self.odom_stamp = stamp
         t = msg.twist.twist
         self.speed, self.rotation = math.hypot(t.linear.x, t.linear.y), abs(t.angular.z)
@@ -190,7 +198,7 @@ class CompetitionNode(Node):
     def stopped(self):
         now = time.monotonic()
         return (self.odom_at is not None and 0 <= now-self.odom_at < .4
-                and self.stop_since is not None and now-self.stop_since >= .3
+                and self.stop_since is not None and self.odom_at-self.stop_since >= .3
                 and now-self.last_motion_at >= .3)
 
     def on_scan(self, msg):

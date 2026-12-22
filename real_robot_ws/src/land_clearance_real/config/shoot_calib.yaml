@@ -1,0 +1,8 @@
+calibrated: false
+calib_width: 640
+calib_height: 480
+undistorted: true          # 与 vision.py 的 undistortPoints(P=K) 保持同一像素空间
+dist_150: {u_hit: 320.0, v_hit: 240.0, delay_sec: 0.25}  # 1号环靶 & 2号旋转靶
+dist_105: {u_hit: 320.0, v_hit: 240.0, delay_sec: 0.20}  # 3号 & 4号移动靶
+# point_overrides:
+#   2: {u_hit: 324.0, v_hit: 238.0, delay_sec: 0.26}

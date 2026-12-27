@@ -1,0 +1,6 @@
+calibrated: false
+calib_width: 640
+calib_height: 480
+undistorted: true
+dist_150: {u_hit: 320.0, v_hit: 240.0, delay_sec: 0.25}
+dist_105: {u_hit: 320.0, v_hit: 240.0, delay_sec: 0.20}

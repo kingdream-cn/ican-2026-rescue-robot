@@ -1,0 +1,31 @@
+calibrated: true
+robot_footprint:
+  half_length: 0.22
+  half_width: 0.16
+  x_offset: 0.0
+box_size:
+  length: 0.53
+  width: 0.38
+  margin: 0.01
+home:
+  x: 0.0
+  y: -0.0002
+  yaw_rad: -0.0008
+  box_yaw_rad: -0.0008
+points:
+  1:
+    target_type: ring
+    approach: {x: 0.030, y: -0.701, yaw_rad: -1.5434}
+    shoot: {x: 0.1095, y: -1.3900, yaw_rad: -0.0064, box_yaw_rad: -0.0064}
+  2:
+    target_type: wheel
+    approach: {x: 0.0548, y: -2.1037, yaw_rad: -1.6317}
+    shoot: {x: 0.0894, y: -2.7822, yaw_rad: -0.0611, box_yaw_rad: -0.0611}
+  3:
+    target_type: moving
+    approach: {x: 1.1375, y: -1.4838, yaw_rad: -1.5820}
+    shoot: {x: 1.1408, y: -1.9926, yaw_rad: -1.5793, box_yaw_rad: -1.5793}
+  4:
+    target_type: moving
+    approach: {x: 1.1239, y: -1.6390, yaw_rad: 1.5610}
+    shoot: {x: 1.1319, y: -0.7169, yaw_rad: 1.5431, box_yaw_rad: 1.5431}

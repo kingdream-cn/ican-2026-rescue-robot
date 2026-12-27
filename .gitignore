@@ -1,9 +1,27 @@
 # =============================================================================
-# iCAN「晟功杯」应急救援机器人国赛 · 奇点队 .gitignore
-# 目标：只上传干净源码、精简文档、配置与轻量模型；坚决拦截初赛大文件与编译缓存
+# ican-2026-rescue-robot .gitignore
+# Keep repository clean: source code, configs, lightweight models, docs & web assets only
 # =============================================================================
 
-# --- Python / ROS 2 编译与运行缓存 ---
+# --- Local competition backups, offline wheel bundles & legacy simulation archive ---
+/backup/
+/deploy/
+/simulation/
+/docs/archive/
+docs/技术报告/*.docx
+
+# --- Legacy local compatibility symlinks at repo root (kept on disk, excluded from Git) ---
+/代码
+/CODEX_HANDOFF.md
+/dingtalk
+/field2_20261222_backup
+/field2_run
+/ICAN_new
+/official_backup
+/real_robot_ws
+/field2_guide.md
+
+# --- Python / ROS 2 build & runtime caches ---
 __pycache__/
 *.py[cod]
 *$py.class
@@ -15,7 +33,7 @@ log/
 logs/
 results/
 
-# --- 大型媒体、安装包、数据集与日志（统一放钉钉云盘，不进 GitHub） ---
+# --- Large media, archives, bags & datasets ---
 *.mp4
 *.avi
 *.mov
@@ -31,21 +49,8 @@ results/
 *.mcap
 datasets/
 raw_images/
-official_backup/
 
-# --- 精准过滤 ICAN_new/：只保留 V1.0 判分细则 PDF，拦截 101MB 视频与初赛仿真包 ---
-ICAN_new/*
-!ICAN_new/应急救援机器人挑战赛裁判系统判分细则V1.0.pdf
-
-# --- 精准过滤 代码/：只保留仿真基线核心包 land_clearance_mission，拦截本地裁判与 65 份历史日志 ---
-代码/*
-!代码/README.md
-!代码/run_example_mission.sh
-!代码/src/
-代码/src/*
-!代码/src/land_clearance_mission/
-
-# --- 系统与编辑器临时文件 ---
+# --- OS & Editor temporary files ---
 .DS_Store
 Thumbs.db
 .vscode/

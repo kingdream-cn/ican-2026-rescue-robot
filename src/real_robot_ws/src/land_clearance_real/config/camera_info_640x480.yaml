@@ -1,0 +1,31 @@
+# 相机标定 —— 数值逐字取自实车 track_tag/camera_calibration.yaml
+#
+# 注意：实车相机是 640×480 @ 10fps（不是仿真的 800×800 @ 30fps）。
+# cx=332.15 相对 640 宽的中心(320)偏了 12px，cy=237.43 相对 480 的中心(240)
+# 偏了 2.6px —— 这是真实镜头的偏心，别"顺手修正"，否则 AR 会解偏。
+image_width: 640
+image_height: 480
+camera_name: camera
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [426.56426, 0.0, 332.14796,
+         0.0, 428.077, 237.43037,
+         0.0, 0.0, 1.0]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [-0.309263, 0.080995, 0.005835, -0.001652, 0.0]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0,
+         0.0, 1.0, 0.0,
+         0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [426.56426, 0.0, 332.14796, 0.0,
+         0.0, 428.077, 237.43037, 0.0,
+         0.0, 0.0, 1.0, 0.0]

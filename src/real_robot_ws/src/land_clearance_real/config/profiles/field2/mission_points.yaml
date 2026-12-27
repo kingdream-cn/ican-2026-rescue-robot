@@ -1,0 +1,42 @@
+calibrated: true
+reverse_return: true
+turn_after_three: true
+parking_references: [2]
+home_scan_m: [0.884, 0.924, 1.005, 1.191, 1.579, 2.435, 3.383, 3.4,
+              3.095, 2.968, 2.298, 1.988, 1.873, 1.887, 1.573, 1.092,
+              0.863, 0.751, 0.703, 0.724, 0.795, 0.944, 1.073, 0.947]
+robot_footprint:
+  half_length: 0.22
+  half_width: 0.16
+  x_offset: 0.0
+box_size:
+  length: 0.53
+  width: 0.38
+  margin: 0.01
+home:
+  x: 0.0
+  y: -0.0002
+  yaw_rad: -0.0008
+  box_yaw_rad: -0.0008
+return_home:
+  x: -0.068
+  y: 0.050
+  yaw_rad: 3.0924
+  box_yaw_rad: 3.0924
+points:
+  1:
+    target_type: ring
+    approach: {x: 0.030, y: -0.701, yaw_rad: -1.5434}
+    shoot: {x: 0.1095, y: -1.3900, yaw_rad: -0.0064, box_yaw_rad: -0.0064}
+  2:
+    target_type: wheel
+    approach: {x: 0.0548, y: -2.1037, yaw_rad: -1.6317}
+    shoot: {x: 0.06685, y: -2.74077, yaw_rad: -0.0611, box_yaw_rad: -0.0611}
+  3:
+    target_type: moving
+    approach: {x: 1.1375, y: -1.2938, yaw_rad: -1.5820}
+    shoot: {x: 1.1228, y: -1.99245, yaw_rad: -1.5793, box_yaw_rad: -1.5793}
+  4:
+    target_type: moving
+    approach: {x: 1.1239, y: -1.6390, yaw_rad: 1.5610}
+    shoot: {x: 1.1319, y: -0.7169, yaw_rad: 1.5431, box_yaw_rad: 1.5431}

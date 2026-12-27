@@ -1,0 +1,12 @@
+calibrated: false          # 首日实测完改为 true；false 时禁止 --live 正式发车！
+# 摸车首日卷尺实测：车体半长/半宽及 base_footprint 相对几何中心偏移（米）
+robot_footprint: {half_length: 0.22, half_width: 0.16, x_offset: 0.00}
+# 摸车首日卷尺实测：长方形任务框实际长宽与安全内缩余量（米）
+box_size: {length: 0.53, width: 0.38, margin: 0.01}
+
+home: {x: 0.000, y: 0.000, yaw_rad: 0.000, box_yaw_rad: 0.000}
+points:
+  1: {target_type: ring,   approach: {x: 0.000, y: -0.831, yaw_rad: -1.5708}, shoot: {x: 0.020, y: -1.380, yaw_rad:  0.0000, box_yaw_rad: 0.0000}}
+  2: {target_type: wheel,  approach: {x: 0.000, y: -2.150, yaw_rad: -1.5708}, shoot: {x: 0.020, y: -2.700, yaw_rad:  0.0000, box_yaw_rad: 0.0000}}
+  3: {target_type: moving, approach: {x: 1.120, y: -1.400, yaw_rad: -1.5708}, shoot: {x: 1.120, y: -1.910, yaw_rad: -1.5708, box_yaw_rad: 1.5708}}
+  4: {target_type: moving, approach: {x: 1.120, y: -1.300, yaw_rad:  1.5708}, shoot: {x: 1.120, y: -0.785, yaw_rad:  1.5708, box_yaw_rad: 1.5708}}

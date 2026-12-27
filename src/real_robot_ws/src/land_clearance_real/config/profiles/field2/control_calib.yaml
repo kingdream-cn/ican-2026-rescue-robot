@@ -1,0 +1,16 @@
+# 实车定姿开火模式（dry_run=False）：进框停稳后直接开火 1 发（无视觉瞄准）。
+# 若需切回 50 分保底零发射模式，将 ring_shots/dynamic_shots 改回 0 并使用 --dry-fire。
+maximum_speed: 0.45            # velocity_guard 硬上限（规则 0.50 m/s）
+fine_max_lin: 0.12             # map 系进框精调最大线速度
+fine_min_lin: 0.05             # 实车麦轮起步死区（首日实测微调）
+aim_max_ang: 0.30              # 原地瞄准最大角速度
+aim_min_ang: 0.06              # 实车转向起步死区（结合 gain_angular=2.70 微调）
+stop_speed_tol: 0.03           # 严格停稳线速度门槛（连稳 0.3s）
+stop_rotation_tol: 0.06        # 严格停稳角速度门槛
+announce_wait_sec: 0.5         # 播报后等待进点时间（若裁判要求等播完改 7.5）
+recognize_timeout_sec: 15.0    # 单点地面识别超时（超时只跳点，不盲倒车/不补射）
+aim_timeout_sec: 18.0          # 单点瞄准超时（超时只停车跳点，绝不强射）
+max_aim_adjusts: 2             # 2/3/4号单点最多微转对准次数
+ring_shots: 1                  # 实车开火模式：1 号环靶进框停稳后发 1 发（0..4）
+dynamic_shots: 1               # 实车开火模式：2/3/4 号靶进框停稳后发 1 发（0..1）
+allow_recv_stamp_fallback: false

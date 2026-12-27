@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Safety, Syntax & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.10 (Ubuntu 22.04 / ROS 2 Humble)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: 1. Large file guard (>20 MB)
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, sys
+          MAX_BYTES = 20 * 1024 * 1024
+          files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
+          too_large = [
+              (f, os.path.getsize(f) / (1024 * 1024))
+              for f in files if f and os.path.isfile(f) and os.path.getsize(f) > MAX_BYTES
+          ]
+          if too_large:
+              for path, mb in too_large:
+                  print(f"::error::Large file (>20 MB): {path} ({mb:.1f} MB)")
+              sys.exit(1)
+          print(f"OK: Checked {sum(1 for f in files if f)} tracked files, all <= 20 MB.")
+          PY
+
+      - name: 2. Secret & plaintext password guard
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, sys
+          FORBIDDEN = ("ubuntu123", "BEGIN OPENSSH PRIVATE KEY", "BEGIN RSA PRIVATE KEY")
+          TEXT_EXTS = (".md", ".py", ".sh", ".yaml", ".yml", ".json", ".txt", ".xml", ".cfg", ".ini")
+          files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
+          hits = []
+          for f in files:
+              if not f or not os.path.isfile(f) or not f.lower().endswith(TEXT_EXTS):
+                  continue
+              if f == ".github/workflows/ci.yml":
+                  continue
+              text = open(f, "r", encoding="utf-8", errors="ignore").read()
+              for tok in FORBIDDEN:
+                  if tok in text:
+                      hits.append((f, tok))
+          if hits:
+              for path, tok in hits:
+                  print(f"::error::Forbidden secret token '{tok}' found in {path}")
+              sys.exit(1)
+          print("OK: No plaintext passwords or private keys detected.")
+          PY
+
+      - name: 3. Python, Shell & YAML syntax validation
+        run: |
+          python3 -m pip install --quiet pyyaml numpy pytest
+          python3 - <<'PY'
+          import os, py_compile, subprocess, sys, yaml
+          py_cnt = yaml_cnt = sh_cnt = 0
+          for root_dir in ("src/real_robot_ws/src/land_clearance_real", "runtime", "tools"):
+              if not os.path.isdir(root_dir):
+                  continue
+              for dp, dnames, fnames in os.walk(root_dir):
+                  dnames[:] = [d for d in dnames if d not in ("__pycache__", "build", "install", "log")]
+                  for fn in sorted(fnames):
+                      full = os.path.join(dp, fn)
+                      if fn.endswith(".py"):
+                          py_compile.compile(full, doraise=True)
+                          py_cnt += 1
+                      elif fn.endswith((".yaml", ".yml")):
+                          yaml.safe_load(open(full, "r", encoding="utf-8"))
+                          yaml_cnt += 1
+                      elif fn.endswith(".sh"):
+                          subprocess.run(["bash", "-n", full], check=True)
+                          sh_cnt += 1
+          print(f"OK: Validated {py_cnt} Python, {yaml_cnt} YAML, and {sh_cnt} Shell files.")
+          PY
+
+      - name: 4. Run pure-Python safety, geometry & vision unit tests
+        env:
+          PYTHONPATH: src/real_robot_ws/src/land_clearance_real
+        run: |
+          python3 -m pytest -v \
+            src/real_robot_ws/src/land_clearance_real/test/test_safety.py \
+            src/real_robot_ws/src/land_clearance_real/test/test_mvp_50pt.py

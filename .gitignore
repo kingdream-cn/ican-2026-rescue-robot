@@ -1,16 +1,24 @@
 # =============================================================================
 # ican-2026-rescue-robot .gitignore
-# Keep repository clean: source code, configs, lightweight models, docs & web assets only
+# Keep GitHub repository spotless: flat ROS 2 package, scripts, anonymized docs & web assets
 # =============================================================================
 
-# --- Local competition backups, offline wheel bundles & legacy simulation archive ---
+# --- Local archives, offline wheel bundles, legacy workspace copies & submitted docs (kept on disk) ---
 /backup/
 /deploy/
 /simulation/
+/src/
+/runtime/
+/tools/
 /docs/archive/
-docs/技术报告/*.docx
+/docs/reference/
+/docs/技术报告/
+/docs/技术说明.md
+/docs/版本与备份说明.md
+/docs/现场操作手册.md
+/docs/现场操作大白话指南.md
 
-# --- Legacy local compatibility symlinks at repo root (kept on disk, excluded from Git) ---
+# --- Legacy local compatibility symlinks at repo root ---
 /代码
 /CODEX_HANDOFF.md
 /dingtalk
@@ -47,6 +55,7 @@ results/
 *.bag
 *.db3
 *.mcap
+*.docx
 datasets/
 raw_images/
 

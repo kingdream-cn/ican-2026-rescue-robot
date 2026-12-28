@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   verify:
-    name: Safety, Syntax & Unit Tests
+    name: Safety, Privacy, Syntax & Unit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -42,11 +42,11 @@ jobs:
           print(f"OK: Checked {sum(1 for f in files if f)} tracked files, all <= 20 MB.")
           PY
 
-      - name: 2. Secret & plaintext password guard
+      - name: 2. Secret & plaintext credential guard
         run: |
           python3 - <<'PY'
           import os, subprocess, sys
-          FORBIDDEN = ("ubuntu123", "BEGIN OPENSSH PRIVATE KEY", "BEGIN RSA PRIVATE KEY")
+          FORBIDDEN = ("ubuntu123", "18888888", "BEGIN OPENSSH PRIVATE KEY", "BEGIN RSA PRIVATE KEY")
           TEXT_EXTS = (".md", ".py", ".sh", ".yaml", ".yml", ".json", ".txt", ".xml", ".cfg", ".ini")
           files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
           hits = []
@@ -61,18 +61,18 @@ jobs:
                       hits.append((f, tok))
           if hits:
               for path, tok in hits:
-                  print(f"::error::Forbidden secret token '{tok}' found in {path}")
+                  print(f"::error::Forbidden token '{tok}' found in {path}")
               sys.exit(1)
-          print("OK: No plaintext passwords or private keys detected.")
+          print("OK: No plaintext credentials or private keys detected.")
           PY
 
       - name: 3. Python, Shell & YAML syntax validation
         run: |
           python3 -m pip install --quiet pyyaml numpy pytest
           python3 - <<'PY'
-          import os, py_compile, subprocess, sys, yaml
+          import os, py_compile, subprocess, yaml
           py_cnt = yaml_cnt = sh_cnt = 0
-          for root_dir in ("src/real_robot_ws/src/land_clearance_real", "runtime", "tools"):
+          for root_dir in ("land_clearance_real", "scripts"):
               if not os.path.isdir(root_dir):
                   continue
               for dp, dnames, fnames in os.walk(root_dir):
@@ -93,8 +93,8 @@ jobs:
 
       - name: 4. Run pure-Python safety, geometry & vision unit tests
         env:
-          PYTHONPATH: src/real_robot_ws/src/land_clearance_real
+          PYTHONPATH: land_clearance_real
         run: |
           python3 -m pytest -v \
-            src/real_robot_ws/src/land_clearance_real/test/test_safety.py \
-            src/real_robot_ws/src/land_clearance_real/test/test_mvp_50pt.py
+            land_clearance_real/test/test_safety.py \
+            land_clearance_real/test/test_mvp_50pt.py

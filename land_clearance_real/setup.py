@@ -27,9 +27,9 @@ setup(
     ],
     install_requires=['setuptools', 'PyYAML'],
     zip_safe=False,
-    maintainer='iCAN Team',
-    maintainer_email='team@example.com',
-    description='Real-robot safety foundation derived from the team main baseline',
+    maintainer='kingdream-cn',
+    maintainer_email='kingdream-cn@users.noreply.github.com',
+    description='Offline autonomous ROS 2 land-clearance rescue robot stack',
     license='Apache-2.0',
     entry_points={'console_scripts': [
         'competition_node=land_clearance_real.competition_node:main',

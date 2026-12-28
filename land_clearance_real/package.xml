@@ -2,8 +2,8 @@
 <package format="3">
   <name>land_clearance_real</name>
   <version>0.1.0</version>
-  <description>Stage one real robot mission and velocity safety foundation</description>
-  <maintainer email="team@example.com">iCAN Team</maintainer>
+  <description>Offline autonomous ROS 2 land-clearance rescue robot stack (safety guard, dual-engine vision, LiDAR precision parking)</description>
+  <maintainer email="kingdream-cn@users.noreply.github.com">kingdream-cn</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
